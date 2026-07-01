@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeAI – AI-Powered Resume Builder</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#242424;--border:#2e2e2e;
+  --accent:#f97316;--accent2:#fb923c;--text:#e5e5e5;--muted:#888;
+  --green:#22c55e;--radius:10px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;min-height:100vh}
+
+/* ── NAV ── */
+nav{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 24px;background:var(--surface);border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:100}
+.logo{font-size:20px;font-weight:700;color:var(--accent)}
+.logo span{color:var(--text)}
+.nav-btns{display:flex;gap:10px}
+.btn{padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:500;transition:.2s}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:var(--accent2)}
+.btn-sm{padding:6px 12px;font-size:13px}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+.btn-ghost:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-columns:1fr 420px;height:calc(100vh - 57px)}
+.editor{overflow-y:auto;padding:24px;border-right:1px solid var(--border)}
+.preview-panel{display:flex;flex-direction:column;background:var(--surface)}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--surface2);
+      padding:4px;border-radius:var(--radius);overflow-x:auto}
+.tab{flex:1;padding:8px 12px;border:none;background:transparent;color:var(--muted);
+     cursor:pointer;border-radius:8px;font-size:13px;white-space:nowrap;transition:.2s}
+.tab.active{background:var(--accent);color:#fff;font-weight:600}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* ── FORM ── */
+.form-group{margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500;letter-spacing:.03em}
+input,textarea,select{width:100%;padding:9px 12px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;color:var(--text);
+  font-size:13.5px;outline:none;transition:.2s;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(249,115,22,.15)}
+textarea{resize:vertical;min-height:80px;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* ── AI BUTTON ── */
+.ai-wrap{position:relative}
+.ai-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+        background:var(--accent);color:#fff;border:none;border-radius:6px;
+        padding:4px 10px;font-size:11px;cursor:pointer;white-space:nowrap}
+.ai-btn:hover{background:var(--accent2)}
+.ai-btn.loading{opacity:.6;pointer-events:none}
+.ai-suggestion{margin-top:6px;padding:10px;background:rgba(249,115,22,.08);
+               border:1px solid rgba(249,115,22,.3);border-radius:8px;
+               font-size:12.5px;line-height:1.6;color:var(--text);display:none}
+.ai-suggestion.show{display:block}
+.ai-use-btn{margin-top:6px;font-size:11px;padding:4px 10px;background:var(--accent);
+            color:#fff;border:none;border-radius:6px;cursor:pointer}
+
+/* ── SECTION CARDS ── */
+.section-card{background:var(--surface2);border:1px solid var(--border);
+              border-radius:var(--radius);padding:14px;margin-bottom:12px;position:relative}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-size:13px;font-weight:600;color:var(--text)}
+.remove-btn{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
+.remove-btn:hover{color:#ef4444}
+.add-btn{width:100%;padding:8px;border:1px dashed var(--border);background:transparent;
+         color:var(--muted);border-radius:8px;cursor:pointer;font-size:13px;margin-top:8px}
+.add-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── SKILLS ── */
+.skills-container{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.skill-tag{display:flex;align-items:center;gap:4px;background:rgba(249,115,22,.15);
+           border:1px solid rgba(249,115,22,.3);border-radius:20px;
+           padding:4px 10px;font-size:12px;color:var(--accent)}
+.skill-tag button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:14px;line-height:1;padding:0}
+.skills-input-row{display:flex;gap:8px}
+.skills-input-row input{flex:1}
+
+/* ── TEMPLATE PICKER ── */
+.template-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.tpl{border:2px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;
+     text-align:center;transition:.2s;background:var(--surface2)}
+.tpl:hover,.tpl.selected{border-color:var(--accent)}
+.tpl.selected{background:rgba(249,115,22,.08)}
+.tpl-preview{height:60px;border-radius:4px;margin-bottom:6px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.tpl-modern .tpl-preview{background:linear-gradient(135deg,#f97316,#fb923c)}
+.tpl-classic .tpl-preview{background:linear-gradient(135deg,#1e3a5f,#2563eb)}
+.tpl-minimal .tpl-preview{background:linear-gradient(135deg,#111,#333)}
+.tpl-name{font-size:12px;font-weight:600}
+
+/* ── PREVIEW PANEL ── */
+.preview-header{padding:12px 16px;border-bottom:1px solid var(--border);
+                display:flex;align-items:center;justify-content:space-between}
+.preview-header h3{font-size:14px;font-weight:600}
+.preview-body{flex:1;overflow-y:auto;padding:16px;background:#f5f5f5}
+.resume-preview{background:#fff;max-width:595px;margin:0 auto;padding:24px;
+                box-shadow:0 4px 20px rgba(0,0,0,.15);min-height:841px;
+                font-family:'Segoe UI',Arial,sans-serif;font-size:13px;color:#111}
+
+/* Modern template preview */
+.preview-modern .ph-name{font-size:22px;font-weight:700;color:#f97316;margin-bottom:2px}
+.preview-modern .ph-title{font-size:13px;color:#555;margin-bottom:4px}
+.preview-modern .ph-contact{font-size:11px;color:#888;margin-bottom:10px}
+.preview-modern .ph-hr{border:none;border-top:2px solid #f97316;margin-bottom:10px}
+.preview-modern .ph-sec{font-size:10px;font-weight:700;color:#f97316;letter-spacing:.1em;margin:12px 0 4px}
+/* Classic */
+.preview-classic .ph-name{font-size:20px;font-weight:700;text-align:center;margin-bottom:2px}
+.preview-classic .ph-title{font-size:12px;color:#555;text-align:center;margin-bottom:4px}
+.preview-classic .ph-contact{font-size:11px;color:#666;text-align:center;margin-bottom:8px}
+.preview-classic .ph-hr{border:none;border-top:1.5px solid #1e3a5f;margin-bottom:8px}
+.preview-classic .ph-sec{font-size:10px;font-weight:700;color:#1e3a5f;letter-spacing:.08em;margin:10px 0 3px;border-bottom:0.5px solid #ccc;padding-bottom:2px}
+/* Minimal */
+.preview-minimal .ph-name{font-size:20px;font-weight:700;margin-bottom:2px}
+.preview-minimal .ph-title{font-size:12px;color:#666;margin-bottom:4px}
+.preview-minimal .ph-contact{font-size:11px;color:#999;margin-bottom:8px;border-bottom:1px solid #eee;padding-bottom:8px}
+.preview-minimal .ph-sec{font-size:10px;font-weight:700;letter-spacing:.08em;margin:10px 0 3px}
+
+.ph-exp-row{display:flex;justify-content:space-between;margin-bottom:2px}
+.ph-job{font-weight:600;font-size:12px}
+.ph-date{font-size:11px;color:#888}
+.ph-bullet{font-size:11.5px;color:#333;line-height:1.6;padding-left:8px}
+.ph-skills{font-size:11.5px;line-height:1.8;color:#333}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);
+       background:#111;color:#fff;padding:10px 20px;border-radius:8px;
+       font-size:13px;transition:.3s;opacity:0;z-index:999;border:1px solid var(--border)}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.success{border-color:var(--green);color:var(--green)}
+.toast.error{border-color:#ef4444;color:#ef4444}
+
+/* ── LOADING ── */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #fff3;
+         border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .preview-panel{display:none}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Resume<span>AI</span></div>
+  <div class="nav-btns">
+    <button class="btn btn-outline btn-sm" onclick="togglePreview()">👁 Preview</button>
+    <button class="btn btn-accent btn-sm" onclick="downloadPDF()">⬇ Download PDF</button>
+  </div>
+</nav>
+
+<div class="app">
+  <!-- ── EDITOR ── -->
+  <div class="editor">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('personal')">👤 Personal</button>
+      <button class="tab" onclick="switchTab('summary')">📝 Summary</button>
+      <button class="tab" onclick="switchTab('experience')">💼 Experience</button>
+      <button class="tab" onclick="switchTab('education')">🎓 Education</button>
+      <button class="tab" onclick="switchTab('skills')">⚡ Skills</button>
+      <button class="tab" onclick="switchTab('projects')">🚀 Projects</button>
+      <button class="tab" onclick="switchTab('extra')">➕ Extra</button>
+      <button class="tab" onclick="switchTab('template')">🎨 Template</button>
+    </div>
+
+    <!-- Personal -->
+    <div id="tab-personal" class="tab-panel active">
+      <div class="row2">
+        <div class="form-group"><label>Full Name *</label><input id="p-name" placeholder="Harikrishna M" oninput="livePreview()"></div>
+        <div class="form-group"><label>Job Title</label><input id="p-title" placeholder="Software Engineer" oninput="livePreview()"></div>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Email</label><input id="p-email" placeholder="you@email.com" oninput="livePreview()"></div>
+        <div class="form-group"><label>Phone</label><input id="p-phone" placeholder="+91 9876543210" oninput="livePreview()"></div>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Location</label><input id="p-location" placeholder="Bengaluru, India" oninput="livePreview()"></div>
+        <div class="form-group"><label>LinkedIn / Portfolio</label><input id="p-linkedin" placeholder="linkedin.com/in/you" oninput="livePreview()"></div>
+      </div>
+      <div class="form-group"><label>GitHub</label><input id="p-github" placeholder="github.com/you" oninput="livePreview()"></div>
+    </div>
+
+    <!-- Summary -->
+    <div id="tab-summary" class="tab-panel">
+      <div class="form-group">
+        <label>Professional Summary</label>
+        <div class="ai-wrap">
+          <textarea id="p-summary" rows="5" placeholder="Write a compelling summary about yourself..." oninput="livePreview()"></textarea>
+        </div>
+        <div style="margin-top:8px">
+          <input id="summary-role" placeholder="Your role/title for AI suggestion (e.g. Python Developer)" style="margin-bottom:6px">
+          <button class="btn btn-outline btn-sm" onclick="aiSuggest('summary','summary-role','p-summary')">✨ AI Write Summary</button>
+        </div>
+        <div id="ai-summary" class="ai-suggestion"></div>
+      </div>
+    </div>
+
+    <!-- Experience -->
+    <div id="tab-experience" class="tab-panel">
+      <div id="exp-list"></div>
+      <button class="add-btn" onclick="addExperience()">+ Add Experience</button>
+    </div>
+
+    <!-- Education -->
+    <div id="tab-education" class="tab-panel">
+      <div id="edu-list"></div>
+      <button class="add-btn" onclick="addEducation()">+ Add Education</button>
+    </div>
+
+    <!-- Skills -->
+    <div id="tab-skills" class="tab-panel">
+      <div class="form-group">
+        <label>Skills</label>
+        <div class="skills-container" id="skills-tags"></div>
+        <div class="skills-input-row">
+          <input id="skill-inp" placeholder="Add a skill and press Enter" onkeydown="if(event.key==='Enter'){addSkill();event.preventDefault()}">
+          <button class="btn btn-outline btn-sm" onclick="addSkill()">Add</button>
+        </div>
+        <div style="margin-top:10px">
+          <input id="skills-role" placeholder="Your role for AI skill suggestions" style="margin-bottom:6px">
+          <button class="btn btn-outline btn-sm" onclick="aiSuggest('skills','skills-role',null)">✨ AI Suggest Skills</button>
+        </div>
+        <div id="ai-skills" class="ai-suggestion"></div>
+      </div>
+    </div>
+
+    <!-- Projects -->
+    <div id="tab-projects" class="tab-panel">
+      <div id="proj-list"></div>
+      <button class="add-btn" onclick="addProject()">+ Add Project</button>
+    </div>
+
+    <!-- Extra -->
+    <div id="tab-extra" class="tab-panel">
+      <div class="form-group">
+        <label>Certifications (one per line)</label>
+        <textarea id="p-certs" rows="4" placeholder="AWS Certified Developer&#10;Google Analytics Certified" oninput="livePreview()"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Languages</label>
+        <input id="p-langs" placeholder="English (Fluent), Tamil (Native)" oninput="livePreview()">
+      </div>
+      <div class="form-group">
+        <label>Hobbies / Interests</label>
+        <input id="p-hobbies" placeholder="Open source, Competitive coding" oninput="livePreview()">
+      </div>
+    </div>
+
+    <!-- Template -->
+    <div id="tab-template" class="tab-panel">
+      <label style="display:block;margin-bottom:10px">Choose Template</label>
+      <div class="template-grid">
+        <div class="tpl tpl-modern selected" onclick="selectTemplate('modern',this)">
+          <div class="tpl-preview">🟠</div>
+          <div class="tpl-name">Modern</div>
+          <div style="font-size:11px;color:var(--muted)">Orange accent</div>
+        </div>
+        <div class="tpl tpl-classic" onclick="selectTemplate('classic',this)">
+          <div class="tpl-preview">🔵</div>
+          <div class="tpl-name">Classic</div>
+          <div style="font-size:11px;color:var(--muted)">Navy blue</div>
+        </div>
+        <div class="tpl tpl-minimal" onclick="selectTemplate('minimal',this)">
+          <div class="tpl-preview">⬛</div>
+          <div class="tpl-name">Minimal</div>
+          <div style="font-size:11px;color:var(--muted)">Clean black</div>
+        </div>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:8px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">💡 Tips for a great resume</div>
+        <ul style="font-size:12.5px;color:var(--muted);line-height:2;padding-left:16px">
+          <li>Use numbers: "Increased sales by 30%"</li>
+          <li>Keep it to 1 page for less than 5 years experience</li>
+          <li>Tailor skills to the job description</li>
+          <li>Use action verbs: Built, Led, Designed, Improved</li>
+          <li>Include GitHub/portfolio links for tech roles</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PREVIEW PANEL ── -->
+  <div class="preview-panel">
+    <div class="preview-header">
+      <h3>Live Preview</h3>
+      <button class="btn btn-accent btn-sm" onclick="downloadPDF()">⬇ Download PDF</button>
+    </div>
+    <div class="preview-body">
+      <div class="resume-preview" id="resume-preview">
+        <div style="text-align:center;color:#aaa;padding:40px 0;font-size:14px">
+          Fill in your details to see live preview →
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+const state = {
+  template: 'modern',
+  experience: [],
+  education: [],
+  skills: [],
+  projects: [],
+};
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── TEMPLATE ──────────────────────────────────────────────────────────────
+function selectTemplate(name, el) {
+  state.template = name;
+  document.querySelectorAll('.tpl').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  livePreview();
+}
+
+// ── EXPERIENCE ────────────────────────────────────────────────────────────
+function addExperience() {
+  const id = Date.now();
+  state.experience.push({ id, title:'', company:'', location:'', start:'', end:'', bullets:['','',''] });
+  renderExperience();
+}
+
+function removeExperience(id) {
+  state.experience = state.experience.filter(e => e.id !== id);
+  renderExperience(); livePreview();
+}
+
+function renderExperience() {
+  const list = document.getElementById('exp-list');
+  list.innerHTML = '';
+  state.experience.forEach((exp, idx) => {
+    const div = document.createElement('div');
+    div.className = 'section-card';
+    div.innerHTML = `
+      <div class="section-header">
+        <span class="section-title">Experience ${idx+1}</span>
+        <button class="remove-btn" onclick="removeExperience(${exp.id})">×</button>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Job Title</label>
+          <input value="${exp.title}" placeholder="Software Engineer" oninput="state.experience[${idx}].title=this.value;livePreview()"></div>
+        <div class="form-group"><label>Company</label>
+          <input value="${exp.company}" placeholder="Google" oninput="state.experience[${idx}].company=this.value;livePreview()"></div>
+      </div>
+      <div class="row3">
+        <div class="form-group"><label>Location</label>
+          <input value="${exp.location}" placeholder="Bengaluru" oninput="state.experience[${idx}].location=this.value;livePreview()"></div>
+        <div class="form-group"><label>Start</label>
+          <input value="${exp.start}" placeholder="Jan 2022" oninput="state.experience[${idx}].start=this.value;livePreview()"></div>
+        <div class="form-group"><label>End</label>
+          <input value="${exp.end}" placeholder="Present" oninput="state.experience[${idx}].end=this.value;livePreview()"></div>
+      </div>
+      <label>Key Responsibilities / Achievements</label>
+      ${exp.bullets.map((b,bi) => `
+        <div class="ai-wrap" style="margin-top:6px">
+          <input value="${b}" placeholder="• What you did and its impact..." 
+                 oninput="state.experience[${idx}].bullets[${bi}]=this.value;livePreview()"
+                 style="padding-right:90px">
+          <button class="ai-btn" onclick="aiImprove(${idx},${bi},this)">✨ Improve</button>
+        </div>`).join('')}
+      <button class="btn-ghost" style="margin-top:8px;width:100%" 
+              onclick="state.experience[${idx}].bullets.push('');renderExperience()">+ Add bullet</button>`;
+    list.appendChild(div);
+  });
+}
+
+async function aiImprove(expIdx, bulletIdx, btn) {
+  const bullet = state.experience[expIdx].bullets[bulletIdx];
+  if (!bullet.trim()) { showToast('Enter a bullet point first', 'error'); return; }
+  btn.classList.add('loading');
+  btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    const res = await fetch('/ai-suggest', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ field:'experience', context: bullet })
+    });
+    const data = await res.json();
+    if (data.suggestion) {
+      // Take first improved bullet
+      const improved = data.suggestion.split('\n').find(l => l.trim()) || data.suggestion;
+      state.experience[expIdx].bullets[bulletIdx] = improved.replace(/^[•\-]\s*/,'');
+      renderExperience(); livePreview();
+      showToast('✨ Bullet improved!', 'success');
+    }
+  } catch(e) { showToast('AI error', 'error'); }
+  btn.classList.remove('loading');
+  btn.innerHTML = '✨ Improve';
+}
+
+// ── EDUCATION ─────────────────────────────────────────────────────────────
+function addEducation() {
+  const id = Date.now();
+  state.education.push({ id, degree:'', school:'', year:'', gpa:'' });
+  renderEducation();
+}
+
+function removeEducation(id) {
+  state.education = state.education.filter(e => e.id !== id);
+  renderEducation(); livePreview();
+}
+
+function renderEducation() {
+  const list = document.getElementById('edu-list');
+  list.innerHTML = '';
+  state.education.forEach((edu, idx) => {
+    const div = document.createElement('div');
+    div.className = 'section-card';
+    div.innerHTML = `
+      <div class="section-header">
+        <span class="section-title">Education ${idx+1}</span>
+        <button class="remove-btn" onclick="removeEducation(${edu.id})">×</button>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Degree</label>
+          <input value="${edu.degree}" placeholder="B.Tech Computer Science" oninput="state.education[${idx}].degree=this.value;livePreview()"></div>
+        <div class="form-group"><label>School / University</label>
+          <input value="${edu.school}" placeholder="IIT Madras" oninput="state.education[${idx}].school=this.value;livePreview()"></div>
+      </div>
+      <div class="row2">
+        <div class="form-group"><label>Year</label>
+          <input value="${edu.year}" placeholder="2018 – 2022" oninput="state.education[${idx}].year=this.value;livePreview()"></div>
+        <div class="form-group"><label>GPA / % (optional)</label>
+          <input value="${edu.gpa}" placeholder="8.5 / 10" oninput="state.education[${idx}].gpa=this.value;livePreview()"></div>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+// ── SKILLS ────────────────────────────────────────────────────────────────
+function addSkill() {
+  const inp = document.getElementById('skill-inp');
+  const val = inp.value.trim();
+  if (!val || state.skills.includes(val)) { inp.value=''; return; }
+  state.skills.push(val);
+  inp.value = '';
+  renderSkills(); livePreview();
+}
+
+function removeSkill(s) {
+  state.skills = state.skills.filter(x => x !== s);
+  renderSkills(); livePreview();
+}
+
+function renderSkills() {
+  document.getElementById('skills-tags').innerHTML = state.skills.map(s =>
+    `<span class="skill-tag">${s}<button onclick="removeSkill('${s}')">×</button></span>`
+  ).join('');
+}
+
+// ── PROJECTS ──────────────────────────────────────────────────────────────
+function addProject() {
+  const id = Date.now();
+  state.projects.push({ id, name:'', tech:'', desc:'', link:'' });
+  renderProjects();
+}
+
+function removeProject(id) {
+  state.projects = state.projects.filter(p => p.id !== id);
+  renderProjects(); livePreview();
+}
+
+function renderProjects() {
+  const list = document.getElementById('proj-list');
+  list.innerHTML = '';
+  state.projects.forEach((proj, idx) => {
+    const div = document.createElement('div');
+    div.className = 'section-card';
+    div.innerHTML = `
+      <div class="section-header">
+        <span class="section-title">Project ${idx+1}</span>
+        <button class="remove-btn" onclick="removeProject(${proj.id})">×</button>
+      </div>
+      <div class="form-group"><label>Project Name</label>
+        <input value="${proj.name}" placeholder="SUNAI - AI Assistant" oninput="state.projects[${idx}].name=this.value;livePreview()"></div>
+      <div class="form-group"><label>Technologies Used</label>
+        <input value="${proj.tech}" placeholder="Python, Flask, Groq API, Supabase" oninput="state.projects[${idx}].tech=this.value;livePreview()"></div>
+      <div class="form-group"><label>Description</label>
+        <textarea rows="2" placeholder="What it does and your role..." oninput="state.projects[${idx}].desc=this.value;livePreview()">${proj.desc}</textarea></div>
+      <div class="form-group"><label>Link (GitHub / Live)</label>
+        <input value="${proj.link}" placeholder="github.com/you/project" oninput="state.projects[${idx}].link=this.value;livePreview()"></div>`;
+    list.appendChild(div);
+  });
+}
+
+// ── AI SUGGEST ────────────────────────────────────────────────────────────
+async function aiSuggest(field, inputId, targetId) {
+  const context = document.getElementById(inputId).value.trim();
+  if (!context) { showToast('Enter a role/context first', 'error'); return; }
+  const boxId = 'ai-' + field;
+  const box = document.getElementById(boxId);
+  box.classList.add('show');
+  box.innerHTML = '<span class="spinner" style="border-color:#f973163d;border-top-color:#f97316"></span> AI is writing...';
+  try {
+    const res = await fetch('/ai-suggest', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ field, context })
+    });
+    const data = await res.json();
+    if (data.suggestion) {
+      box.innerHTML = `<div style="white-space:pre-wrap">${data.suggestion}</div>
+        <button class="ai-use-btn" onclick="useAISuggestion('${field}','${targetId}')">✅ Use This</button>`;
+    } else {
+      box.innerHTML = '⚠ ' + (data.error || 'AI error');
+    }
+  } catch(e) {
+    box.innerHTML = '⚠ Network error';
+  }
+}
+
+function useAISuggestion(field, targetId) {
+  const box = document.getElementById('ai-' + field);
+  const text = box.querySelector('div').innerText;
+  if (field === 'skills') {
+    text.split(',').forEach(s => {
+      const t = s.trim();
+      if (t && !state.skills.includes(t)) state.skills.push(t);
+    });
+    renderSkills();
+  } else if (targetId) {
+    document.getElementById(targetId).value = text;
+  }
+  livePreview();
+  showToast('✨ Applied!', 'success');
+}
+
+// ── LIVE PREVIEW ──────────────────────────────────────────────────────────
+function livePreview() {
+  const resume = collectResume();
+  const tpl = state.template;
+  const p = resume.personal;
+  const cls = `preview-${tpl}`;
+  const accentColors = { modern:'#f97316', classic:'#1e3a5f', minimal:'#111' };
+  const ac = accentColors[tpl];
+
+  let html = `<div class="${cls}">`;
+
+  // Header
+  html += `<div class="ph-name">${esc(p.name||'Your Name')}</div>`;
+  if (p.title) html += `<div class="ph-title">${esc(p.title)}</div>`;
+  const contact = [p.email, p.phone, p.location, p.linkedin].filter(Boolean).join('  ·  ');
+  if (contact) html += `<div class="ph-contact">${esc(contact)}</div>`;
+  html += `<hr class="ph-hr" style="border-color:${ac}">`;
+
+  // Summary
+  if (resume.summary) {
+    html += `<div class="ph-sec" style="color:${ac}">SUMMARY</div>`;
+    html += `<div style="font-size:11.5px;line-height:1.6;color:#333">${esc(resume.summary)}</div>`;
+  }
+
+  // Experience
+  if (resume.experience.length) {
+    html += `<div class="ph-sec" style="color:${ac}">EXPERIENCE</div>`;
+    resume.experience.forEach(exp => {
+      html += `<div class="ph-exp-row">
+        <div class="ph-job">${esc(exp.title)} ${exp.company ? '— '+esc(exp.company) : ''}</div>
+        <div class="ph-date">${esc(exp.start)} ${exp.end ? '– '+esc(exp.end) : ''}</div>
+      </div>`;
+      exp.bullets.forEach(b => {
+        if (b.trim()) html += `<div class="ph-bullet">• ${esc(b.replace(/^[•]\s*/,''))}</div>`;
+      });
+    });
+  }
+
+  // Education
+  if (resume.education.length) {
+    html += `<div class="ph-sec" style="color:${ac}">EDUCATION</div>`;
+    resume.education.forEach(edu => {
+      html += `<div class="ph-exp-row">
+        <div class="ph-job">${esc(edu.degree)} ${edu.school ? '— '+esc(edu.school) : ''}</div>
+        <div class="ph-date">${esc(edu.year)}</div>
+      </div>`;
+      if (edu.gpa) html += `<div class="ph-bullet">GPA: ${esc(edu.gpa)}</div>`;
+    });
+  }
+
+  // Skills
+  if (resume.skills.length) {
+    html += `<div class="ph-sec" style="color:${ac}">SKILLS</div>`;
+    html += `<div class="ph-skills">${resume.skills.map(s => esc(s)).join('  •  ')}</div>`;
+  }
+
+  // Projects
+  if (resume.projects.length) {
+    html += `<div class="ph-sec" style="color:${ac}">PROJECTS</div>`;
+    resume.projects.forEach(proj => {
+      html += `<div class="ph-job">${esc(proj.name)}</div>`;
+      if (proj.tech) html += `<div class="ph-bullet" style="color:#888">Tech: ${esc(proj.tech)}</div>`;
+      if (proj.desc) html += `<div class="ph-bullet">${esc(proj.desc)}</div>`;
+      if (proj.link) html += `<div class="ph-bullet" style="color:${ac}">🔗 ${esc(proj.link)}</div>`;
+    });
+  }
+
+  // Certifications
+  if (resume.certifications.length) {
+    html += `<div class="ph-sec" style="color:${ac}">CERTIFICATIONS</div>`;
+    resume.certifications.forEach(c => {
+      html += `<div class="ph-bullet">• ${esc(c)}</div>`;
+    });
+  }
+
+  html += '</div>';
+  document.getElementById('resume-preview').innerHTML = html;
+}
+
+function esc(str) {
+  return (str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── COLLECT DATA ──────────────────────────────────────────────────────────
+function collectResume() {
+  return {
+    personal: {
+      name:     document.getElementById('p-name').value.trim(),
+      title:    document.getElementById('p-title').value.trim(),
+      email:    document.getElementById('p-email').value.trim(),
+      phone:    document.getElementById('p-phone').value.trim(),
+      location: document.getElementById('p-location').value.trim(),
+      linkedin: document.getElementById('p-linkedin').value.trim(),
+      github:   document.getElementById('p-github').value.trim(),
+    },
+    summary: document.getElementById('p-summary').value.trim(),
+    experience: state.experience.map(e => ({
+      title: e.title, company: e.company, location: e.location,
+      start: e.start, end: e.end, bullets: e.bullets,
+    })),
+    education: state.education.map(e => ({
+      degree: e.degree, school: e.school, year: e.year, gpa: e.gpa,
+    })),
+    skills: [...state.skills],
+    projects: state.projects.map(p => ({
+      name: p.name, tech: p.tech, desc: p.desc, link: p.link,
+    })),
+    certifications: (document.getElementById('p-certs').value || '')
+                    .split('\n').map(s=>s.trim()).filter(Boolean),
+    languages: document.getElementById('p-langs').value.trim(),
+    hobbies:   document.getElementById('p-hobbies').value.trim(),
+  };
+}
+
+// ── DOWNLOAD PDF ──────────────────────────────────────────────────────────
+async function downloadPDF() {
+  const name = document.getElementById('p-name').value.trim();
+  if (!name) { showToast('Please enter your name first', 'error'); return; }
+  showToast('⏳ Generating PDF...');
+  try {
+    const res = await fetch('/generate-pdf', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ template: state.template, resume: collectResume() })
+    });
+    if (!res.ok) throw new Error('Server error');
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `${name.replace(/\s+/g,'_')}_resume.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('✅ PDF downloaded!', 'success');
+  } catch(e) {
+    showToast('PDF generation failed', 'error');
+  }
+}
+
+// ── PREVIEW TOGGLE (mobile) ───────────────────────────────────────────────
+function togglePreview() {
+  const p = document.querySelector('.preview-panel');
+  p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className='toast', 3000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+addExperience();
+addEducation();
+livePreview();
+</script>
+</body>
+</html>
